@@ -1,0 +1,19 @@
+# Allow only the files used by the API and its tests.
+**
+!alembic.ini
+!experiments/__init__.py
+!experiments/metrics.py
+!service/*.py
+service/init_env.py
+!service/requirements.txt
+!service/migrations/env.py
+!service/migrations/versions/*.py
+!service/migrations/script.py.mako
+!service/static/*.html
+!service/static/*.css
+!service/static/*.js
+!service/tests/*.py
+**/.env*
+**/.venv*
+**/__pycache__/
+**/*.pyc

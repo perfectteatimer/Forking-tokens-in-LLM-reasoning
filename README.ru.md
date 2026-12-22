@@ -6,6 +6,8 @@
 
 **Научный руководитель:** Gleb Rodionov.
 
+[Запустить сервис](#чекпоинт-4-локальный-сервис-на-fastapi) · [Как устроен API](service/README.md)
+
 ## План проекта
 
 ### Чекпоинт 1. Обзор литературы
@@ -80,11 +82,60 @@
 
 [Детекторы A1, A2 и B1](experiments/detectors.py) · [Сюрприз и энтропия](experiments/surprisal.py) · [Промпт судьи](experiments/judge_rare.txt) · [Оценка топ-3](experiments/ranking.py) · [Код и условия экспериментов](experiments/README.ru.md)
 
-### Чекпоинт 4. ML-сервис
+### Чекпоинт 4. Локальный сервис на FastAPI
 
-- Создание простого ML-сервиса на FastAPI.
-- Реализация инференса выбранной модели через API.
-- Точная задача сервиса будет выбрана на основе текущих результатов проекта.
+Перенесли в сервис пример из задачи 7. Можно изменить частоты ответов на двух границах окна, пересчитать метрики и сохранить результат в PostgreSQL. Отдельно можно передать вероятности выбранных токенов и получить три окна с наибольшим сюрпризом A1. [Пример и сводные результаты](service/examples.py) взяли из предыдущих чекпоинтов. Скачивать датасеты и веса не нужно. Все расчёты выполняются на CPU.
+
+#### Запуск
+
+Нужны Docker Compose и Python 3. Выполните команды из корня репозитория. Первая команда создаёт `.env` по [шаблону](.env.example) и генерирует пароли и ключ JWT. Запустите её один раз и сохраните файл для следующих запусков.
+
+```sh
+python3 service/init_env.py
+docker compose up --build -d --wait
+```
+
+Откройте [страницу анализа](http://127.0.0.1:8000/) или [Swagger UI](http://127.0.0.1:8000/docs). Обе страницы загружаются локально. Для сохранения эксперимента войдите с логином `APP_USER` и паролем `APP_PASSWORD` из `.env`. В Swagger вызовите `POST /auth/login` и вставьте полученный `access_token` в **Authorize**.
+
+#### Пример запроса
+
+```sh
+curl -fsS http://127.0.0.1:8000/analysis/example | \
+  curl -fsS http://127.0.0.1:8000/analysis/compare \
+  -H 'Content-Type: application/json' --data-binary @-
+```
+
+В ответе видно, как изменилась доля правильного ответа 396. Значение p относится к одному окну.
+
+```json
+{
+  "total_variation": 0.53,
+  "accuracy_before": 0.65,
+  "accuracy_after": 0.14,
+  "accuracy_delta": -0.51,
+  "dominant_answer_changed": true,
+  "entropy_before": 0.7718306527207363,
+  "entropy_after": 0.4999531052023729,
+  "kl_nats": 0.6706673446769834,
+  "p_value": 0.00004999750012499375
+}
+```
+
+#### База данных и тесты
+
+При запуске контейнер API применяет миграции Alembic и добавляет пример. Обе команды можно повторить вручную. Тесты работают с отдельной временной базой SQLite.
+
+```sh
+docker compose exec api alembic upgrade head
+docker compose exec api python -m service.seed
+docker compose exec api python -m pytest -q -p no:cacheprovider service/tests
+```
+
+При запросе `POST /experiments` Pydantic проверяет входные данные. Через `Depends` обработчик получает пользователя и сессию базы. [analysis.py](service/analysis.py) вычисляет метрики, а [db.py](service/db.py) сохраняет параметры и результат в одной записи через SQLAlchemy. Эту запись можно получить по `GET /experiments/{id}`.
+
+Команда `docker compose down` останавливает контейнеры. Записи PostgreSQL остаются в именованном томе. Для повторного запуска выполните `docker compose up -d --wait`.
+
+[Как работает сервис](service/README.md) · [Маршруты](service/routes.py) · [Схемы Pydantic](service/schemas.py) · [Тесты](service/tests/test_api.py)
 
 ### Промежуточная защита
 

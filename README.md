@@ -6,6 +6,8 @@ A research project on finding branching points in the reasoning of large languag
 
 **Research supervisor:** Gleb Rodionov.
 
+[Run the FastAPI service](#checkpoint-4-local-fastapi-service) · [Руководство по API](service/README.md)
+
 ## Project plan
 
 ### Checkpoint 1. Literature review
@@ -80,11 +82,60 @@ The judge saw the problem and the complete solution, with labels and resampling 
 
 [A1, A2 and B1](experiments/detectors.py) · [Surprisal and entropy](experiments/surprisal.py) · [Judge prompt](experiments/judge_rare.txt) · [Top-three evaluation](experiments/ranking.py) · [Code and experiment setup](experiments/README.md)
 
-### Checkpoint 4. ML service
+### Checkpoint 4. Local FastAPI service
 
-- Build a simple ML service with FastAPI.
-- Implement inference with the selected model through an API.
-- Choose the exact task for the service based on the project results at this stage.
+The service compares answer counts on both sides of a 30-token window. You can edit the example from problem 7, calculate the change in accuracy and save a run in PostgreSQL. The API also ranks windows by A1 using the probabilities of the observed tokens. The [example and benchmark summaries](service/examples.py) come from the results above. No model weights, datasets or GPU are required.
+
+#### Start the service
+
+Use Docker Compose and Python 3. Run these commands from the repository root. The first command generates local credentials in `.env` from [.env.example](.env.example). Run it once and keep that file for subsequent starts.
+
+```sh
+python3 service/init_env.py
+docker compose up --build -d --wait
+```
+
+Open the [demo](http://127.0.0.1:8000/) or [Swagger UI](http://127.0.0.1:8000/docs). The demo and the API documentation use local assets. To save a run, sign in with `APP_USER` and `APP_PASSWORD` from `.env`. In Swagger, call `POST /auth/login`, copy `access_token` and paste it into **Authorize**.
+
+#### Try the example
+
+```sh
+curl -fsS http://127.0.0.1:8000/analysis/example | \
+  curl -fsS http://127.0.0.1:8000/analysis/compare \
+  -H 'Content-Type: application/json' --data-binary @-
+```
+
+The expected response shows the drop in the share of answer 396. The p-value here applies to this window alone.
+
+```json
+{
+  "total_variation": 0.53,
+  "accuracy_before": 0.65,
+  "accuracy_after": 0.14,
+  "accuracy_delta": -0.51,
+  "dominant_answer_changed": true,
+  "entropy_before": 0.7718306527207363,
+  "entropy_after": 0.4999531052023729,
+  "kl_nats": 0.6706673446769834,
+  "p_value": 0.00004999750012499375
+}
+```
+
+#### Database and tests
+
+The API container runs Alembic and inserts the read-only example on startup. You can repeat both steps safely. The tests use a separate temporary SQLite database.
+
+```sh
+docker compose exec api alembic upgrade head
+docker compose exec api python -m service.seed
+docker compose exec api python -m pytest -q -p no:cacheprovider service/tests
+```
+
+For `POST /experiments`, Pydantic validates the counts, FastAPI supplies the authenticated user and a database session through `Depends`, and [analysis.py](service/analysis.py) calculates the metrics. [db.py](service/db.py) saves the input and result in one row using SQLAlchemy. Read it with `GET /experiments/{id}`.
+
+Run `docker compose down` to stop both containers. PostgreSQL keeps the records in a named volume. Use `docker compose up -d --wait` to start them again.
+
+[API walkthrough in Russian](service/README.md) · [Routes](service/routes.py) · [Pydantic schemas](service/schemas.py) · [Tests](service/tests/test_api.py)
 
 ### Interim defense
 

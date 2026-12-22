@@ -8,6 +8,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from . import QWEN, SAMPLING, STEP, window_starts
+from .metrics import token_surprisals
 from .resample import N
 
 KEY = ["task_id", "trunk_seed", "position"]
@@ -156,8 +157,7 @@ def aggregate(signals):
     entropy = signals["entropy"]
     features = {k: v for k, v in signals.items() if k != "pi"}
     features["entropy_jump"] = np.abs(np.diff(entropy, prepend=entropy[0]))
-    with np.errstate(divide="ignore"):
-        features["surprise"] = -np.log(pi)
+    features["surprise"] = token_surprisals(pi)
     for start in window_starts(len(pi)):
         sl = slice(start, start + STEP)
         row = {

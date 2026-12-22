@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forking Tokens</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <strong class="brand">
+      <svg width="29" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path d="M5 15h5c6 0 5-10 12-10h3M10 15c6 0 5 10 12 10h3"/>
+        <circle cx="5" cy="15" r="3" fill="currentColor"/>
+        <circle cx="25" cy="5" r="3"/><circle cx="25" cy="25" r="3"/>
+      </svg>Forking Tokens
+    </strong>
+    <nav>
+      <button data-tab="analysis" class="active">Анализ</button>
+      <button data-tab="history">История</button>
+      <button data-tab="results">Результаты</button>
+    </nav>
+    <a href="/docs">API ↗</a>
+    <button id="account">Войти</button>
+  </div>
+</header>
+<main class="wrap">
+  <p id="notice" role="status" hidden></p>
+  <section id="analysis">
+    <h1>Анализ развилки</h1>
+    <p>Сравните ответы модели до и после окна из 30 токенов.</p>
+    <div class="columns">
+      <form class="panel" id="experiment">
+        <div class="line"><h2>Параметры окна</h2><button class="link" id="example" type="button">Загрузить пример</button></div>
+        <label>Эксперимент<input id="name" required maxlength="100"></label>
+        <div class="pair">
+          <label>Модель<input id="model" required maxlength="100"></label>
+          <label>Начало окна<input id="start" type="number" min="0" max="9999960" step="30" required></label>
+        </div>
+        <label>Правильный ответ<input id="correct" required maxlength="100"></label>
+        <div class="row captions"><span>Ответ</span><span>До</span><span>После</span></div>
+        <div id="counts"></div>
+        <button class="link" type="button" id="add">+ Добавить ответ</button>
+        <p class="hint">Суммы в столбцах должны совпадать. До 1 000 продолжений с каждой стороны.</p>
+        <div class="actions">
+          <button class="primary" type="submit">Рассчитать</button>
+          <button id="save" type="submit">Сохранить</button>
+        </div>
+      </form>
+      <article class="panel" aria-live="polite">
+        <div class="line"><h2>Распределение ответов</h2><code id="interval"></code></div>
+        <p id="pending" hidden>Нажмите «Рассчитать», чтобы обновить результат.</p>
+        <div id="output" hidden>
+          <div id="chart"></div>
+          <div id="legend"></div>
+          <div class="summary">
+            <span>Доля правильных ответов</span>
+            <div><strong id="accuracy"></strong> <b id="delta"></b></div>
+          </div>
+          <dl>
+            <dt>Расстояние полной вариации (TV)</dt><dd id="tv"></dd>
+            <dt>KL-дивергенция, нат</dt><dd id="kl"></dd>
+            <dt>Энтропия, нат</dt><dd id="entropy"></dd>
+            <dt>Перестановочный тест, p</dt><dd id="pvalue"></dd>
+          </dl>
+          <p class="hint">Тест сравнивает два распределения в одном окне. При поиске развилок по всему решению нужна поправка на множественные проверки.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section id="history" hidden>
+    <h1>История экспериментов</h1>
+    <p>Откройте запись, чтобы посмотреть расчёт или изменить исходные числа.</p>
+    <div class="panel">
+      <form class="actions" id="filter">
+        <input id="model-filter" aria-label="Модель" placeholder="Точное название модели" maxlength="100">
+        <button>Найти</button>
+      </form>
+      <div id="records"></div>
+      <div class="actions"><button id="back">Назад</button><button id="next">Дальше</button></div>
+    </div>
+  </section>
+  <section id="results" hidden>
+    <h1>Результаты исследования</h1>
+    <p>Для двух экспериментов использовали разную разметку и разные критерии оценки.</p>
+    <div class="columns">
+      <article class="panel">
+        <h2>Поиск всех развилок</h2>
+        <p id="pilot-note"></p>
+        <table><thead><tr><th>Метод</th><th>Доля окон</th></tr></thead><tbody id="pilot"></tbody></table>
+        <p class="hint">Чем меньше доля, тем быстрее нашли все развилки. Усредняли по трём транкам с развилками.</p>
+      </article>
+      <article class="panel">
+        <h2>Три окна на транк</h2>
+        <p id="top-note"></p>
+        <table><thead><tr><th>Метод</th><th>Попадания</th><th>Транки с попаданием</th></tr></thead><tbody id="top"></tbody></table>
+        <p class="hint">Учитывали только точные совпадения обеих границ. Максимум на этой разметке составляет 73 попадания.</p>
+      </article>
+    </div>
+  </section>
+</main>
+<dialog id="dialog">
+  <form id="login">
+    <div class="line"><h2>Вход</h2><button type="button" class="link" id="close">Закрыть</button></div>
+    <p>Для сохранения и удаления нужны данные из файла .env.</p>
+    <label>Логин<input id="username" autocomplete="username" required value="student"></label>
+    <label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
+    <p id="login-error" role="alert"></p>
+    <button class="primary">Войти</button>
+  </form>
+</dialog>
+</body>
+</html>
