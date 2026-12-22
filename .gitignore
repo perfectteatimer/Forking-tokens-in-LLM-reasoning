@@ -1,0 +1,46 @@
+# Local inputs, generated traces, labels, judge requests and predictions
+/data/
+/runs/
+/output/
+/outputs/
+/results/
+/prompts/
+*.csv
+*.tsv
+*.json
+*.jsonl
+*.parquet
+*.arrow
+*.sqlite*
+*.npy
+*.npz
+*.zip
+*.gz
+*.tar*
+*.log
+
+# Model snapshots and caches
+/models/
+/weights/
+/checkpoints/
+.cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.onnx
+*.pkl
+*.joblib
+
+# Local environments and credentials
+.env
+.env.*
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
